@@ -1,0 +1,7 @@
+[
+  {"from":"ac1","to":"z1"},
+  {"from":"ac1","to":"z2"},
+  {"from":"ac2","to":"z2"},
+  {"from":"ac2","to":"z3"},
+  {"from":"ac3","to":"z4"}
+]

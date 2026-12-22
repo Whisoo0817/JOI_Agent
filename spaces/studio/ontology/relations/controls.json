@@ -1,0 +1,9 @@
+[
+  {"from":"w1","to":"l1"},
+  {"from":"w1","to":"l2"},
+  {"from":"w2","to":"l2"},
+  {"from":"w2","to":"l3"},
+  {"from":"w3","to":null},
+  {"from":"w4","to":"l4"},
+  {"from":"w5","to":"l5"}
+]
