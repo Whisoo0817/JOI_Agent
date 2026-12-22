@@ -1,4 +1,4 @@
-"""Independent facility with a different API and no Office features."""
+"""A fictional building with electricity meters."""
 
 
 def meters():

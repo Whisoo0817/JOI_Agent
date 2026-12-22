@@ -140,6 +140,17 @@ def local_chat(messages, allow_tools, *, thinking=False, limit=900, tool=TOOL):
     return response_usage(data, body["max_tokens"])
 
 
+def _default_prompt(plugin, memory):
+    paths = Environment(plugin).ls()
+    index = " ".join(paths) if len(" ".join(paths)) <= 450 else "ls()"
+    guide = GUIDE + "\n파일 목록 " + index
+    if instructions := getattr(plugin, "GUIDE", ""):
+        guide += "\n\n" + instructions
+    if memory and memory.guidance:
+        guide += "\n" + memory.guidance
+    return guide
+
+
 class Conversation:
     def __init__(
         self,
@@ -154,6 +165,9 @@ class Conversation:
         memory=None,
         time_zone=None,
         load=None,
+        system_prompt=None,
+        instructions="",
+        recovery=finish,
     ):
         self.load = load
         self.time_zone = time_zone
@@ -165,13 +179,14 @@ class Conversation:
         self._observations = {}
         self._next_ref = 1
         plugin = PLUGINS[space]
-        paths = Environment(plugin).ls()
-        index = " ".join(paths) if len(" ".join(paths)) <= 450 else "ls()"
-        guide = GUIDE + "\n파일 목록 " + index
-        if instructions := getattr(plugin, "GUIDE", ""):
-            guide += "\n\n" + instructions
-        if memory and memory.guidance:
-            guide += "\n" + memory.guidance
+        guide = (
+            system_prompt
+            if system_prompt is not None
+            else _default_prompt(plugin, memory)
+        )
+        if instructions:
+            guide += "\n" + instructions
+        self.recovery = recovery
         self.messages = [{"role": "system", "content": guide}]
         for message in history:
             if (
@@ -194,50 +209,23 @@ class Conversation:
     def ask(self, text):
         started = time.monotonic()
         extra = self.memory.view() if self.memory else ""
-        receipts = []
         messages = self.messages + [{"role": "user", "content": text}]
         turn = sum(m["role"] == "user" for m in messages)
-        # Commit observations with the messages only after a complete answer.
-        observations = self._observations.copy()
-        next_ref = self._next_ref
-        trace = []
-        seen = set()
-        seen_paths = set()
+        tools = _TurnTools(self)
         usage = []
-        errors = 0
-
-        def stop_reason():
-            if errors >= 3:
-                return "이번 턴에 JS 오류가 3회 연속 발생했습니다."
-            if len(trace) >= self.budget:
-                return "이번 턴의 JS 호출 한도에 도달했습니다."
-
         for _ in range(self.budget + 1):
-            exhausted = stop_reason()
-            prompt = messages.copy()
-            if extra:
-                prompt[len(self.messages)] = {
-                    "role": "user",
-                    "content": extra + "\n현재 사용자 발화\n" + text,
-                }
-            prompt[0] = {
-                "role": "system",
-                "content": messages[0]["content"] + f"\n이번 턴 {turn}",
-            }
-            if exhausted:
-                prompt.append(
-                    {
-                        "role": "user",
-                        "content": exhausted
-                        + " 추가 호출 없이 앞선 질문에 확인된 범위와 한계를 답하세요.",
-                    }
-                )
+            exhausted = tools.stop_reason()
+            prompt = self._prompt(messages, turn, extra, exhausted)
             reply, tokens = self.chat(prompt, not exhausted)
             usage.append(tokens)
             recovery = None
             if self.recover_limits and tokens.get("finish_reason") == "length":
-                answer, recovery = finish(
-                    self.final_chat or self.chat, self.messages, text, trace, usage
+                answer, recovery = self.recovery(
+                    self.final_chat or self.chat,
+                    self.messages,
+                    text,
+                    tools.trace,
+                    usage,
                 )
                 reply = {"role": "assistant", "content": answer}
             messages.append(reply)
@@ -250,65 +238,21 @@ class Conversation:
                 answer = reply.get("content")
                 if not answer or not answer.strip():
                     raise RuntimeError("Empty model response")
+                # Commit tool state and messages together only on a complete turn.
                 if self.memory:
-                    self.memory.commit(turn, text, answer, receipts)
+                    self.memory.commit(turn, text, answer, tools.receipts)
                 self.messages = messages
-                self._observations = observations
-                self._next_ref = next_ref
+                self._observations = tools.observations
+                self._next_ref = tools.next_ref
                 return {
                     "answer": answer,
                     **({"recovery": recovery} if recovery else {}),
-                    "trace": trace,
+                    "trace": tools.trace,
                     "usage": usage,
                     "seconds": round(time.monotonic() - started, 2),
                 }
             for call in calls:
-                reason = stop_reason()
-                if reason:
-                    result = {"skipped": True, "error": reason}
-                else:
-                    ref = f"obs{next_ref}"
-                    code, result = _run_call(
-                        self.space,
-                        call,
-                        observations,
-                        ref,
-                        self.memory,
-                        self.time_zone,
-                        self.load,
-                    )
-                    receipts.extend(result.pop("receipts", []))
-                    errors = errors + 1 if "error" in result else 0
-                    if "value" in result:
-                        next_ref += 1
-                        observations[ref] = deepcopy(result["value"])
-                        if len(observations) > MAX_OBSERVATIONS:
-                            del observations[next(iter(observations))]
-                        result["ref"] = ref
-                    if self.related is not None:
-                        links = self.related.suggest(result, seen_paths)
-                        if links:
-                            result["related"] = links
-                    trace.append(
-                        {
-                            "code": code,
-                            **{k: v for k, v in result.items() if k != "reuse_js"},
-                        }
-                    )
-                output = {k: v for k, v in result.items() if k != "calls"}
-                if not reason:
-                    data = {
-                        k: v
-                        for k, v in output.items()
-                        if k not in ("ref", "reuse_js", "related")
-                    }
-                    key = json.dumps([code, data], sort_keys=True)
-                    if "error" in data or key in seen:
-                        output["recovery"] = (
-                            "같은 코드를 반복하기 전에 ls()로 경로를 확인하고 read(path)로 데이터나 "
-                            "함수 사용법을 읽어 보세요. 함수는 api.함수명(...)으로 호출합니다."
-                        )
-                    seen.add(key)
+                output = tools.run(call)
                 messages.append(
                     {
                         "role": "tool",
@@ -319,3 +263,93 @@ class Conversation:
                     }
                 )
         raise RuntimeError("No answer")
+
+    def _prompt(self, messages, turn, extra, exhausted):
+        prompt = messages.copy()
+        if extra:
+            index = len(self.messages)
+            prompt[index] = {
+                "role": "user",
+                "content": extra + "\n현재 사용자 발화\n" + messages[index]["content"],
+            }
+        prompt[0] = {
+            "role": "system",
+            "content": messages[0]["content"] + f"\n이번 턴 {turn}",
+        }
+        if exhausted:
+            prompt.append(
+                {
+                    "role": "user",
+                    "content": exhausted
+                    + " 추가 호출 없이 앞선 질문에 확인된 범위와 한계를 답하세요.",
+                }
+            )
+        return prompt
+
+
+class _TurnTools:
+    """Accumulate calls and provisional observations until the turn succeeds."""
+
+    def __init__(self, session):
+        self.session = session
+        self.observations = session._observations.copy()
+        self.next_ref = session._next_ref
+        self.receipts = []
+        self.trace = []
+        self.seen = set()
+        self.seen_paths = set()
+        self.errors = 0
+
+    def stop_reason(self):
+        if self.errors >= 3:
+            return "이번 턴에 JS 오류가 3회 연속 발생했습니다."
+        if len(self.trace) >= self.session.budget:
+            return "이번 턴의 JS 호출 한도에 도달했습니다."
+
+    def run(self, call):
+        if reason := self.stop_reason():
+            return {"skipped": True, "error": reason}
+        ref = f"obs{self.next_ref}"
+        session = self.session
+        code, result = _run_call(
+            session.space,
+            call,
+            self.observations,
+            ref,
+            session.memory,
+            session.time_zone,
+            session.load,
+        )
+        self.receipts.extend(result.pop("receipts", []))
+        self.errors = self.errors + 1 if "error" in result else 0
+        if "value" in result:
+            self.next_ref += 1
+            self.observations[ref] = deepcopy(result["value"])
+            if len(self.observations) > MAX_OBSERVATIONS:
+                del self.observations[next(iter(self.observations))]
+            result["ref"] = ref
+        if session.related is not None:
+            links = session.related.suggest(result, self.seen_paths)
+            if links:
+                result["related"] = links
+        self.trace.append(
+            {
+                "code": code,
+                **{k: v for k, v in result.items() if k != "reuse_js"},
+            }
+        )
+        return self._output(code, result)
+
+    def _output(self, code, result):
+        output = {k: v for k, v in result.items() if k != "calls"}
+        data = {
+            k: v for k, v in output.items() if k not in ("ref", "reuse_js", "related")
+        }
+        key = json.dumps([code, data], sort_keys=True)
+        if "error" in data or key in self.seen:
+            output["recovery"] = (
+                "같은 코드를 반복하기 전에 ls()로 경로를 확인하고 read(path)로 데이터나 "
+                "함수 사용법을 읽어 보세요. 함수는 api.함수명(...)으로 호출합니다."
+            )
+        self.seen.add(key)
+        return output

@@ -28,7 +28,59 @@ The offline tests need no model server. The examples use fictional spaces and Ko
 
 ## Add a space
 
-Start with [building](spaces/building) for meters or [studio](spaces/studio) for a graph of rooms, equipment and people. Register your adapter in [spaces](spaces/__init__.py). Put data under ontology/, define Python functions with docstrings, and expose only those functions in EXPORTS. Keep application policies in the adapter. The [smart-office branch](https://github.com/Whisoo0817/JOI_Agent/tree/smart-office) includes a fuller reference application.
+Start a domain branch from `main`. Add one trusted Python package under `spaces/` and restart the process. The CLI and the JS worker discover the same packages without a registration step. Keep local data outside the repository.
+
+For example, a greenhouse can start with two files.
+
+**`spaces/greenhouse/ontology/beds.json`**
+
+```json
+[{"id": "north", "crop": "basil"}]
+```
+
+**`spaces/greenhouse/__init__.py`**
+
+```python
+from joi_agent.session import Profile
+
+
+def moisture():
+    """Latest soil moisture percentages by bed ID. A missing reading is unknown."""
+    return {"north": 42}
+
+
+EXPORTS = (moisture,)
+GUIDE = "Join moisture readings to ontology/beds.json by bed ID."
+
+
+def profile():
+    return Profile(time_zone="Asia/Seoul", budget=8)
+```
+
+Run `python -m joi_agent --space greenhouse "Which bed grows basil?"`. The model can read the bed list and call `api.moisture()`. For larger domains, keep `__init__.py` and move the adapter definitions into `adapter.py` in the same folder. When present, that module supplies the whole adapter.
+
+| What you need | Where it belongs |
+|---|---|
+| Space definitions and relationships | JSON and Markdown under `ontology/`, or set `ONTOLOGY` to a prepared directory |
+| Read functions and previews | Functions with docstrings in the adapter's `EXPORTS` tuple |
+| Domain instructions | `GUIDE` extends the default prompt. `Profile(system_prompt=...)` replaces the complete prompt |
+| Searchable rules, examples and JS helpers | Set `PROJECT` to a directory containing Markdown, JSON, JS or TypeScript files |
+| Links from observations to documents | Set `Profile(links=...)` to the path of a [relationship manifest](joi_agent/related.py) |
+| Conversation memory | Pass a factory returning a new [Continuity](joi_agent/continuity.py) instance to `Profile(memory_factory=...)` |
+| Model and tool settings | Optional `profile()` returning a [Profile](joi_agent/session.py) with thinking, token limit, JS call budget, tool description, time zone and recovery handler |
+
+### Embed the agent
+
+```python
+from joi_agent.session import build
+
+agent = build("building", instructions="Report power in kW.")
+print(agent.ask("Which zones have meters?")["answer"])
+```
+
+Use a new conversation for each user and authorization scope. The host can supply trusted `instructions`, prior user and assistant text in `history`, and a `load(section)` callback for missing data. Passing `profile=` replaces the adapter's profile. The default prompts and output-limit recovery use Korean. Domain packages can supply their own prompts and recovery handler.
+
+### Shared runtime
 
 - [agent.py](joi_agent/agent.py) manages the conversation and tool loop.
 - [environment.py](joi_agent/environment.py) mounts files and generates API documentation.
