@@ -1,36 +1,37 @@
-"""The Office profile uses the common JS loop with linked guidance and turn history."""
+"""Office settings shared by the standalone demo and the common entry point."""
 
 import json
-from functools import partial
-from . import HERE, adapter, api
+
+from joi_agent.session import Profile
+from joi_agent.session import build as build_session
+
+from . import HERE
 from .dialogue import OfficeHistory
-from spaces import PLUGINS
-from joi_agent.agent import TOOL, Conversation, local_chat
-from joi_agent.environment import Environment
-from joi_agent.related import Related
 
 
-def build(history=(), load=None):
-    PLUGINS["office"] = adapter
-    memory = OfficeHistory(api.context().get("work_record") or ())
-    related = Related(Environment(adapter), HERE / "graph.json", guidance=True)
+def _memory():
+    from . import api
+
+    return OfficeHistory(api.context().get("work_record") or ())
+
+
+def profile():
     en = json.loads((HERE / "en.json").read_text())
-    tool = {**TOOL, "function": dict(TOOL["function"], description=en["tool"])}
-    agent = Conversation(
-        "office",
-        chat=partial(local_chat, thinking=True, limit=4096, tool=tool),
-        final_chat=local_chat,
-        budget=16,
-        related=related,
-        memory=memory,
+    return Profile(
+        system_prompt=(
+            en["main"]
+            + "\nFile list ls()\n\n"
+            + en["office"]
+            + (HERE / "rules.md").read_text()
+        ),
+        tool_description=en["tool"],
         time_zone="Asia/Seoul",
-        history=history,
-        load=load,
+        memory_factory=_memory,
+        links=HERE / "graph.json",
     )
-    agent.messages[0]["content"] = (
-        en["main"]
-        + "\nFile list ls()\n\n"
-        + en["office"]
-        + (HERE / "rules.md").read_text()
+
+
+def build(history=(), load=None, *, instructions=""):
+    return build_session(
+        "office", history=history, load=load, instructions=instructions
     )
-    return agent

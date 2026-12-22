@@ -1,17 +1,56 @@
+import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-import json
-import os
-from spaces.office import prepare, HERE
-from spaces.office.dialogue import OfficeHistory
 from joi_agent.continuity import lookup
+from spaces.office import HERE, prepare
+from spaces.office.dialogue import OfficeHistory
 
 
 class DirectTests(unittest.TestCase):
+    def test_public_entry_matches_the_demo_and_keeps_host_instructions_local(self):
+        with tempfile.TemporaryDirectory() as folder:
+            prepare(folder, **json.loads((HERE / "demo.json").read_text()))
+            script = """
+from joi_agent.session import build
+from spaces.office import HERE
+from spaces.office.session import build as office
+import json
+
+config = json.loads((HERE / 'en.json').read_text())
+prompt = config['main'] + "\\nFile list ls()\\n\\n" + config['office'] + (HERE / 'rules.md').read_text()
+a = build('office', instructions='Test site')
+b = office()
+assert a.messages[0]['content'] == prompt + '\\nTest site'
+assert b.messages[0]['content'] == prompt
+assert a.chat.keywords['tool']['function']['description'] == config['tool']
+assert a.budget == 16 and a.chat.keywords['thinking'] and a.chat.keywords['limit'] == 4096
+assert a.memory is not b.memory and a.related is not b.related
+assert a.time_zone == 'Asia/Seoul'
+assert 'Test site' not in build('building').messages[0]['content']
+"""
+            subprocess.run(
+                [sys.executable, "-B", "-c", script],
+                env={**os.environ, "JOI_SITE": folder},
+                check=True,
+            )
+
+    def test_missing_site_never_loads_demo_records(self):
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "joi_agent", "--space", "office", "test"],
+            env={"PYTHONUTF8": "1"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("JOI_SITE", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_prior_refs_are_distinct_and_scoped(self):
         memory = OfficeHistory(
             [{"did": "created", "task": "k", "other": "private"}, {"event": "e"}]

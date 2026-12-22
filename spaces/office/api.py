@@ -4,7 +4,17 @@ import json
 import os
 from pathlib import Path
 
+if not os.environ.get("JOI_SITE"):
+    raise ValueError(
+        "Set JOI_SITE to a prepared directory or run python -m spaces.office for the demo."
+    )
 ROOT = Path(os.environ["JOI_SITE"])
+if (
+    not ROOT.is_absolute()
+    or not (ROOT / "snapshot.json").is_file()
+    or not (ROOT / "catalog/GUIDE.md").is_file()
+):
+    raise ValueError("JOI_SITE must be an absolute path to a prepared site.")
 _missing = set()
 
 

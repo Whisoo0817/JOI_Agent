@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+
 from .catalog import compile_catalog
 
 HERE = Path(__file__).parent

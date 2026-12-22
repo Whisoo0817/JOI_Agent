@@ -1,11 +1,13 @@
 from pathlib import Path
+
 from . import api as workplace
 from .api import missing_section
+from .session import profile
 
 ONTOLOGY = workplace.ROOT / "catalog"
 PROJECT = Path(__file__).parent / "project"
 GUIDE = (ONTOLOGY / "GUIDE.md").read_text()
-__all__ = ["EXPORTS", "GUIDE", "ONTOLOGY", "PROJECT", "missing_section"]
+__all__ = ["EXPORTS", "GUIDE", "ONTOLOGY", "PROJECT", "missing_section", "profile"]
 
 
 def attendance():
