@@ -30,6 +30,10 @@ def prepare(root, files, data):
                 for r in rows
             ]
             (folder / (key + ".json")).write_text("[\n" + ",\n".join(lines) + "\n]\n")
-    for name in ("GUIDE.md", "README.md"):
-        (root / "catalog" / name).write_bytes((HERE / ("catalog-" + name)).read_bytes())
+    # Keep the model-facing paths stable across documentation changes.
+    for source, target in (
+        ("catalog-GUIDE.md", "GUIDE.md"),
+        ("catalog-conventions.md", "README.md"),
+    ):
+        (root / "catalog" / target).write_bytes((HERE / source).read_bytes())
     write_snapshot(root, data)
