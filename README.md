@@ -13,11 +13,11 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests
 export JOI_URL=http://127.0.0.1:8002/v1
 export JOI_MODEL=your-model-id
-python -m joi_agent --space building '2층에서 전력을 측정한 구역은 어디야?'
+python -m joi_agent --space building 'Which zones on the second floor have power meters?'
 python -m joi_agent --space studio
 ```
 
-The offline tests need no model server. The examples use fictional spaces and Korean prompts. In the interactive session, enter an empty line to end the conversation. Add `--trace` to see the generated code and observations on a trusted console.
+The offline tests need no model server. The examples use fictional spaces. The default agent responds in Korean. In the interactive session, enter an empty line to end the conversation. Add `--trace` to see the generated code and observations on a trusted console.
 
 ## How a turn works
 
