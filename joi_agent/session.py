@@ -9,7 +9,6 @@ from spaces import PLUGINS
 
 from .agent import TOOL, Conversation, local_chat
 from .continuity import Continuity
-from .environment import Environment
 from .recovery import finish
 from .related import Related
 
@@ -43,7 +42,7 @@ def build(space, *, profile=None, history=(), load=None, instructions=""):
     chat = partial(
         local_chat, thinking=profile.thinking, limit=profile.max_tokens, tool=tool
     )
-    return Conversation(
+    agent = Conversation(
         space,
         chat=chat,
         final_chat=local_chat,
@@ -52,10 +51,10 @@ def build(space, *, profile=None, history=(), load=None, instructions=""):
         budget=profile.budget,
         time_zone=profile.time_zone,
         memory=profile.memory_factory() if profile.memory_factory else None,
-        related=Related(Environment(adapter), profile.links, guidance=True)
-        if profile.links
-        else None,
         system_prompt=profile.system_prompt,
         instructions=instructions,
         recovery=profile.recovery,
     )
+    if profile.links:
+        agent.related = Related(agent.environment, profile.links, guidance=True)
+    return agent

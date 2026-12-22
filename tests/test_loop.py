@@ -45,6 +45,21 @@ def outputs(messages):
 
 
 class LoopTests(unittest.TestCase):
+    def test_mounted_paths_appear_once_per_request_even_with_custom_instructions(self):
+        agent, prompts = scripted(
+            batch("ls()"), "ok", "again", system_prompt="Custom", instructions="Site"
+        )
+        agent.ask("first")
+        agent.ask("next")
+        for messages, _ in prompts:
+            prompt = messages[0]["content"]
+            self.assertTrue(prompt.startswith("Custom\nSite\n"))
+            self.assertEqual(prompt.count("Root file index"), 1)
+            self.assertIn("read('ontology/zones.json')", prompt)
+            self.assertIn("read('api/meters.md')", prompt)
+            self.assertNotIn("project/", prompt)
+        self.assertEqual(agent.messages[0]["content"], "Custom\nSite")
+
     def test_recovery_only_for_errors_or_repeated_code_and_output_this_turn(self):
         agent, prompts = scripted(
             batch("missing()", "({})", "Object()"),

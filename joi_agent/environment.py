@@ -39,6 +39,41 @@ class Environment:
     def ls(self, prefix=""):
         return [p for p in self.files if p.startswith(prefix.strip("/"))]
 
+    def prompt_index(self):
+        """Give each public root a bounded listing without reading any records."""
+        roots = []
+        examples = []
+        groups = []
+        for root in ("ontology", "api", "project"):
+            paths = self.ls(root + "/")
+            if not paths:
+                continue
+            roots.append(root + "/")
+            if root == "project":
+                continue  # Discover optional guides and helpers on demand.
+            names = {}
+            for path in paths:
+                name, slash, _ = path.split("/", 1)[1].partition("/")
+                names[name + slash] = None
+            listing = ", ".join(names)
+            if len(listing) > 300 or not listing.isprintable():
+                groups.append(f"ls('{root}/')")
+                continue
+            groups.append(f"{root}/{{{listing}}}")
+            if len(paths[0]) <= 100 and paths[0].isprintable():
+                examples.append(f"read({paths[0]!r})")
+
+        if len(roots) == 1:
+            hint = "Root folder " + roots[0] + "."
+        else:
+            folders = ", ".join(roots[:-1]) + " and " + roots[-1]
+            hint = f"The root folders {folders} are siblings."
+        if examples:
+            hint += (
+                " Use these exact paths in read(), e.g. " + ", ".join(examples) + "."
+            )
+        return hint + " Root file index: " + " ".join(groups)
+
     def _text(self, key):
         source = self.files[key]
         return (

@@ -21,10 +21,12 @@ The offline tests need no model server. The examples use fictional spaces. The d
 
 ## How a turn works
 
-1. The model sees the conversation and one tool called `js`.
+1. The model sees the conversation, a compact file index and one tool called `js`.
 2. It can search with `ls()` and `grep()`, read mounted files with `read()` and use the functions exposed under `api`.
 3. A short-lived QuickJS process evaluates each snippet. The model receives its results and can refer back to recent values with `recall()`.
 4. The assistant answers from the observations. The CLI allows up to 16 JS calls per turn and uses a short recovery response at the generation limit.
+
+The runtime builds the index once per conversation from the mounted paths. It shows the root folders, filenames under `ontology/` and `api/`, and examples of valid `read()` calls. Large listings use `ls()` hints. Nested files and optional `project/` guides stay available on demand. Building the index does not read file contents or call space APIs.
 
 ## Add a space
 
@@ -63,7 +65,7 @@ Run `python -m joi_agent --space greenhouse "Which bed grows basil?"`. The model
 |---|---|
 | Space definitions and relationships | JSON and Markdown under `ontology/`, or set `ONTOLOGY` to a prepared directory |
 | Read functions and previews | Functions with docstrings in the adapter's `EXPORTS` tuple |
-| Domain instructions | `GUIDE` extends the default prompt. `Profile(system_prompt=...)` replaces the complete prompt |
+| Domain instructions | `GUIDE` extends the default prompt. `Profile(system_prompt=...)` replaces the default instructions. The runtime still adds the file index and turn number |
 | Searchable rules, examples and JS helpers | Set `PROJECT` to a directory containing Markdown, JSON, JS or TypeScript files |
 | Links from observations to documents | Set `Profile(links=...)` to the path of a [relationship manifest](joi_agent/related.py) |
 | Conversation memory | Pass a factory returning a new [Continuity](joi_agent/continuity.py) instance to `Profile(memory_factory=...)` |

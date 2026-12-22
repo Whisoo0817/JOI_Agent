@@ -141,9 +141,7 @@ def local_chat(messages, allow_tools, *, thinking=False, limit=900, tool=TOOL):
 
 
 def _default_prompt(plugin, memory):
-    paths = Environment(plugin).ls()
-    index = " ".join(paths) if len(" ".join(paths)) <= 450 else "ls()"
-    guide = GUIDE + "\n파일 목록 " + index
+    guide = GUIDE
     if instructions := getattr(plugin, "GUIDE", ""):
         guide += "\n\n" + instructions
     if memory and memory.guidance:
@@ -179,6 +177,8 @@ class Conversation:
         self._observations = {}
         self._next_ref = 1
         plugin = PLUGINS[space]
+        self.environment = Environment(plugin)
+        self._file_index = self.environment.prompt_index()
         guide = (
             system_prompt
             if system_prompt is not None
@@ -274,7 +274,7 @@ class Conversation:
             }
         prompt[0] = {
             "role": "system",
-            "content": messages[0]["content"] + f"\n이번 턴 {turn}",
+            "content": messages[0]["content"] + f"\n{self._file_index}\n이번 턴 {turn}",
         }
         if exhausted:
             prompt.append(
