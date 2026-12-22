@@ -151,6 +151,13 @@ first=a.ask("send")
 assert 'review' not in first and first['trace'][0]['value']==1
 b=a.ask("next")
 assert len(prompts)==4 and b['trace'][0]['value']=={"text":"private"}
+for messages in prompts:
+    sent = messages[0]['content']
+    assert sent.count('Root file index') == 1
+    assert "read('ontology/GUIDE.md'), read('api/context.md')" in sent
+    assert 'ontology/{GUIDE.md, README.md, channels.json, details.json, devices.json' in sent
+    assert 'api/{context.md, states.md, history.md, events.md, tasks.md' in sent
+    assert 'environment.md' not in sent and 'balances.md' not in sent
 assert 'drafts' in prompts[2][-1]['content']
 assert [m['content']for m in a.messages if m['role']=='user']==['send','next']
 assert not build().memory.archive()

@@ -71,6 +71,42 @@ print(json.dumps(evaluate('greenhouse', '[api.count(), read("ontology/beds.json"
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["value"], [1, "basil"])
 
+    def test_index_is_bounded_per_root_and_uses_only_visible_paths(self):
+        from types import SimpleNamespace
+
+        from joi_agent.environment import Environment
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "nodes").mkdir()
+            (root / "nodes" / "beds.json").write_text("private contents")
+            (root / "hidden.txt").touch()
+            adapter = SimpleNamespace(__file__=__file__, ONTOLOGY=root, EXPORTS=())
+            index = Environment(adapter).prompt_index()
+            self.assertIn("nodes/", index)
+            self.assertIn("read('ontology/nodes/beds.json')", index)
+            for hidden in (
+                "hidden.txt",
+                "private contents",
+                folder,
+                "api/",
+                "project/",
+            ):
+                self.assertNotIn(hidden, index)
+
+            def count():
+                """Number of beds."""
+                raise AssertionError("An index must never run an adapter")
+
+            for n in range(100):
+                (root / f"records-{n}.json").touch()
+            adapter.EXPORTS = (count,)
+            index = Environment(adapter).prompt_index()
+            self.assertIn("ls('ontology/')", index)
+            self.assertIn("api/{count.md}", index)
+            self.assertNotIn("Number of beds.", index)
+            self.assertLess(len(index), 400)
+
     def test_session_options_and_recovery_are_local(self):
         from unittest.mock import Mock
 
