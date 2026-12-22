@@ -1,0 +1,159 @@
+{
+  "catalog": "ontology/devices.json",
+  "identifiers": [
+    "id",
+    "name"
+  ],
+  "documents": {
+    "project/knowledge/meetings.md": {
+      "sources": [
+        "api/events.md",
+        "project/src/records.js"
+      ]
+    },
+    "project/knowledge/messages.md": {
+      "sources": [
+        "api/messages.md",
+        "ontology/channels.json"
+      ]
+    },
+    "project/knowledge/people.md": {
+      "sources": [
+        "ontology/people.json"
+      ]
+    },
+    "project/experience/scene.md": {
+      "sources": [
+        "ontology/scenarios.json",
+        "project/src/records.js",
+        "api/events.md",
+        "ontology/places.json"
+      ]
+    },
+    "project/knowledge/presence.md": {
+      "sources": [
+        "ontology/sensors.json",
+        "api/states.md",
+        "project/src/assets.js"
+      ],
+      "kinds": [
+        "presence_sensor",
+        "motion_sensor"
+      ]
+    },
+    "project/knowledge/attendance.md": {
+      "sources": [
+        "api/attendance.md",
+        "project/src/records.js",
+        "api/leaves.md"
+      ]
+    },
+    "project/experience/edit.md": {
+      "sources": [
+        "api/preview.md"
+      ]
+    },
+    "project/knowledge/dates.md": {
+      "sources": [
+        "api/history.md",
+        "api/tasks.md"
+      ]
+    },
+    "project/experience/coverage.md": {
+      "sources": [
+        "ontology/devices.json",
+        "project/src/assets.js",
+        "ontology/places.json"
+      ]
+    },
+    "project/knowledge/lighting.md": {
+      "sources": [
+        "ontology/devices.json"
+      ],
+      "kinds": [
+        "light",
+        "light_strip",
+        "indicator"
+      ]
+    },
+    "project/knowledge/control.md": {
+      "sources": [
+        "ontology/devices.json",
+        "api/states.md"
+      ],
+      "kinds": [
+        "light",
+        "light_strip",
+        "indicator",
+        "ac",
+        "air_conditioner",
+        "air_purifier",
+        "fan"
+      ]
+    },
+    "project/knowledge/room.md": {
+      "sources": [
+        "ontology/places.json",
+        "api/events.md"
+      ]
+    },
+    "project/knowledge/work.md": {
+      "sources": [
+        "api/tasks.md",
+        "project/src/records.js"
+      ]
+    },
+    "project/experience/recent.md": {
+      "sources": [
+        "api/tasks.md",
+        "api/events.md",
+        "project/src/records.js",
+        "api/context.md"
+      ]
+    },
+    "project/knowledge/leave.md": {
+      "sources": [
+        "api/leaves.md"
+      ]
+    },
+    "project/experience/cancel.md": {
+      "sources": [
+        "api/leaves.md"
+      ]
+    }
+  },
+  "connections": [
+    [
+      "project/knowledge/lighting.md",
+      "project/knowledge/control.md"
+    ],
+    [
+      "project/knowledge/lighting.md",
+      "project/experience/coverage.md"
+    ],
+    [
+      "project/knowledge/leave.md",
+      "project/experience/cancel.md"
+    ],
+    [
+      "project/knowledge/work.md",
+      "project/experience/recent.md"
+    ],
+    [
+      "project/knowledge/meetings.md",
+      "project/knowledge/room.md"
+    ],
+    [
+      "project/experience/scene.md",
+      "project/knowledge/meetings.md"
+    ],
+    [
+      "project/experience/edit.md",
+      "project/experience/recent.md"
+    ],
+    [
+      "project/knowledge/presence.md",
+      "project/knowledge/room.md"
+    ]
+  ]
+}

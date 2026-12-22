@@ -1,0 +1,490 @@
+{
+  "files": {
+    "places": [
+      {
+        "id": "base",
+        "name": "북관",
+        "level": "building"
+      },
+      {
+        "id": "q",
+        "name": "이슬방",
+        "level": "room",
+        "parent": "base",
+        "systems": {
+          "bms": "DX-G9"
+        }
+      },
+      {
+        "id": "w",
+        "name": "구름방",
+        "level": "room",
+        "parent": "base",
+        "systems": {
+          "bms": "DX-G7"
+        }
+      },
+      {
+        "id": "e",
+        "name": "노을방",
+        "level": "room",
+        "parent": "base",
+        "systems": {
+          "bms": "DX-G1"
+        }
+      }
+    ],
+    "devices": [
+      {
+        "id": "gq",
+        "name": "청람계",
+        "place": "q",
+        "kind": "sensor",
+        "skills": [
+          "PresenceSensor",
+          "TemperatureSensor",
+          "CO2Sensor"
+        ],
+        "controls": [],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "c8",
+        "name": "바람결",
+        "place": "q",
+        "kind": "ac",
+        "skills": [
+          "AirConditioner"
+        ],
+        "controls": [
+          "on",
+          "mode"
+        ],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "fq",
+        "name": "한낮 스위치",
+        "place": "q",
+        "kind": "light",
+        "skills": [
+          "Switch"
+        ],
+        "controls": [
+          "on"
+        ],
+        "online": true,
+        "tags": [
+          "천장 전등"
+        ],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "rq",
+        "name": "이슬방 장식띠",
+        "place": "q",
+        "kind": "light_strip",
+        "skills": [
+          "Light"
+        ],
+        "controls": [
+          "on"
+        ],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "gw",
+        "name": "은하계",
+        "place": "w",
+        "kind": "sensor",
+        "skills": [
+          "PresenceSensor",
+          "TemperatureSensor",
+          "CO2Sensor"
+        ],
+        "controls": [],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "a2",
+        "name": "살랑",
+        "place": "w",
+        "kind": "ac",
+        "skills": [
+          "AirConditioner"
+        ],
+        "controls": [],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "fw",
+        "name": "새벽 스위치",
+        "place": "w",
+        "kind": "light",
+        "skills": [
+          "Switch"
+        ],
+        "controls": [
+          "on"
+        ],
+        "online": true,
+        "tags": [
+          "천장 전등"
+        ],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "rw",
+        "name": "구름방 장식띠",
+        "place": "w",
+        "kind": "light_strip",
+        "skills": [
+          "Light"
+        ],
+        "controls": [
+          "on"
+        ],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "ge",
+        "name": "석양계",
+        "place": "e",
+        "kind": "sensor",
+        "skills": [
+          "PresenceSensor",
+          "TemperatureSensor",
+          "CO2Sensor"
+        ],
+        "controls": [],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "z0",
+        "name": "백야",
+        "place": "e",
+        "kind": "ac",
+        "skills": [
+          "AirConditioner"
+        ],
+        "controls": [
+          "on",
+          "mode"
+        ],
+        "online": false,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "fe",
+        "name": "아침 스위치",
+        "place": "e",
+        "kind": "light",
+        "skills": [
+          "Switch"
+        ],
+        "controls": [
+          "on"
+        ],
+        "online": true,
+        "tags": [
+          "천장 전등"
+        ],
+        "areas": [],
+        "serves": []
+      },
+      {
+        "id": "re",
+        "name": "노을방 장식띠",
+        "place": "e",
+        "kind": "light_strip",
+        "skills": [
+          "Light"
+        ],
+        "controls": [
+          "on"
+        ],
+        "online": true,
+        "tags": [],
+        "areas": [],
+        "serves": []
+      }
+    ],
+    "people": [
+      {
+        "id": "U0",
+        "display_name": "유진"
+      },
+      {
+        "id": "U1",
+        "display_name": "다온"
+      },
+      {
+        "id": "U2",
+        "display_name": "은우"
+      },
+      {
+        "id": "U3",
+        "display_name": "지수"
+      }
+    ],
+    "relations": [],
+    "sensors": [
+      {
+        "space": "q",
+        "measure": "temperature",
+        "sensors": [
+          "청람계"
+        ]
+      },
+      {
+        "space": "w",
+        "measure": "temperature",
+        "sensors": [
+          "은하계"
+        ]
+      },
+      {
+        "space": "e",
+        "measure": "temperature",
+        "sensors": [
+          "석양계"
+        ]
+      }
+    ],
+    "channels": [
+      "업무"
+    ],
+    "scenarios": [
+      {
+        "id": "S6",
+        "name": "환기 리셋"
+      },
+      {
+        "id": "S2",
+        "name": "환기 종료"
+      },
+      {
+        "id": "G19",
+        "name": "구름방 화상 회의 준비",
+        "shortcut": "meeting",
+        "room_id": "DX-G7"
+      },
+      {
+        "id": "F90",
+        "name": "퇴근 모드",
+        "shortcut": "leave"
+      }
+    ]
+  },
+  "data": {
+    "context": {
+      "now": "2026-12-21T10:00:00",
+      "requester": "U3",
+      "work_record": []
+    },
+    "states": [
+      {
+        "id": "gq",
+        "temperature": 26,
+        "co2": 934,
+        "presence": true,
+        "age_s": 0
+      },
+      {
+        "id": "c8",
+        "on": false,
+        "age_s": 0
+      },
+      {
+        "id": "fq",
+        "on": true,
+        "age_s": 0
+      },
+      {
+        "id": "rq",
+        "on": true,
+        "age_s": 0
+      },
+      {
+        "id": "gw",
+        "temperature": 29,
+        "co2": null,
+        "presence": false,
+        "age_s": 0
+      },
+      {
+        "id": "a2",
+        "on": false,
+        "age_s": 0
+      },
+      {
+        "id": "fw",
+        "on": false,
+        "age_s": 0
+      },
+      {
+        "id": "rw",
+        "on": true,
+        "age_s": 0
+      },
+      {
+        "id": "ge",
+        "temperature": 27,
+        "co2": 900,
+        "presence": null,
+        "age_s": 0
+      },
+      {
+        "id": "z0",
+        "on": false,
+        "age_s": 0
+      },
+      {
+        "id": "fe",
+        "on": false,
+        "age_s": 0
+      },
+      {
+        "id": "re",
+        "on": true,
+        "age_s": 0
+      }
+    ],
+    "history": [],
+    "attendance": [
+      {
+        "person": "U1",
+        "date": "2026-12-21",
+        "check_in": "09:17",
+        "check_out": "09:56"
+      },
+      {
+        "person": "U3",
+        "date": "2026-12-21",
+        "check_in": "08:43"
+      }
+    ],
+    "slack_messages": [],
+    "automations": [],
+    "events": [
+      {
+        "key": "V1",
+        "title": "품질 점검",
+        "place": "w",
+        "owner": "U0",
+        "attendees": [
+          "U0"
+        ],
+        "start": "2026-12-21T11:00",
+        "end": "2026-12-21T12:00"
+      },
+      {
+        "key": "V4",
+        "title": "데이터 미팅",
+        "place": "q",
+        "owner": "U3",
+        "attendees": [
+          "U3"
+        ],
+        "start": "2026-12-21T13:00",
+        "end": "2026-12-21T14:00"
+      },
+      {
+        "key": "V5",
+        "title": "예산 미팅",
+        "place": "e",
+        "owner": "U3",
+        "attendees": [
+          "U3"
+        ],
+        "start": "2026-12-21T15:00",
+        "end": "2026-12-21T16:00"
+      }
+    ],
+    "tasks": [
+      {
+        "key": "K3",
+        "title": "검수",
+        "assignees": [
+          "U3"
+        ],
+        "status": "done",
+        "due": "2026-12-15"
+      },
+      {
+        "key": "K7",
+        "title": "항로도 제작",
+        "assignees": [
+          "U3"
+        ],
+        "status": "in_progress",
+        "due": "2026-12-15"
+      },
+      {
+        "key": "K1",
+        "title": "도감 개편",
+        "assignees": [
+          "U3"
+        ],
+        "status": "done",
+        "due": "2026-12-15",
+        "completedAt": "2026-12-03"
+      },
+      {
+        "key": "K5",
+        "title": "교정",
+        "assignees": [
+          "U3"
+        ],
+        "status": "done",
+        "due": "2026-12-15",
+        "completedAt": "2026-11-29"
+      },
+      {
+        "key": "K4",
+        "title": "촬영",
+        "assignees": [
+          "U2"
+        ],
+        "status": "in_progress",
+        "due": "2026-12-15"
+      }
+    ],
+    "leaves": [
+      {
+        "key": "A17",
+        "date": "2026-12-23",
+        "kind": "remote",
+        "period": "full",
+        "person": "U3",
+        "status": "approved",
+        "approver": "U2"
+      }
+    ]
+  }
+}

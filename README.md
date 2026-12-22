@@ -1,8 +1,40 @@
 # JOI Agent
 
+## Smart Office
+
+This branch connects the shared agent to an Office adapter. The included demo runs against a fictional site. The model can explore the space, follow links to work rules and use JavaScript to query records or preview changes. No writes or confirmation steps are available.
+
+```sh
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests
+export JOI_URL=http://127.0.0.1:8002/v1
+export JOI_MODEL=your-model-id
+python -m spaces.office '이슬방 조명 지금 어때?' '장식용만 꺼줘'
+```
+
+Run `python -m spaces.office` for an interactive chat. The Office profile uses thinking for the main model, a short recovery response at the generation limit, Seoul local time and one JS tool. No separate reviewer runs. The dialogue index highlights up to five recent turns. The model can retrieve earlier evidence from the session.
+
+### Where to adapt Office
+
+| Change | File |
+|---|---|
+| Replace the sample ontology and records | [demo.json](spaces/office/demo.json) |
+| Compile spaces, devices and sensor relationships | [catalog.py](spaces/office/catalog.py) |
+| Define host reads and local previews | [api.py](spaces/office/api.py) and [adapter.py](spaces/office/adapter.py) |
+| Configure the model and conversation history | [session.py](spaces/office/session.py) and [dialogue.py](spaces/office/dialogue.py) |
+| Tune the domain | [rules](spaces/office/rules.md), [knowledge](spaces/office/project/knowledge), [experience](spaces/office/project/experience) and [document links](spaces/office/graph.json) |
+
+For a private site, prepare an isolated directory with `spaces.office.prepare(root, files, data)`. Set `JOI_SITE` to its absolute path before importing the session module in a fresh process. Use one process per authorization scope. Pass a trusted loader to `build(load=...)` for authorized on-demand sections. Only the host should select the site directory, enforce permissions and obtain fresh readings. Do not expose the demo records as a fallback for a missing live data source.
+
+The private Office web adapter, site definitions, model weights and chat logs are excluded.
+
+## Shared runtime
+
 JOI Agent lets a model answer questions about a space by writing short JavaScript queries. Each adapter exposes a file tree of authorized records, relationships and API documentation. The model can answer directly, ask a question or run another query.
 
-## Quick start
+### Building and studio examples
 
 Use Python 3.11 and a local OpenAI-compatible model with tool calling and the enable_thinking template option. Run these commands from the repository root.
 
