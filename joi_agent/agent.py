@@ -215,7 +215,7 @@ class Conversation:
         usage = []
         for _ in range(self.budget + 1):
             exhausted = tools.stop_reason()
-            prompt = self._prompt(messages, turn, extra, exhausted)
+            prompt = self._prompt(messages, extra, exhausted)
             reply, tokens = self.chat(prompt, not exhausted)
             usage.append(tokens)
             recovery = None
@@ -264,18 +264,20 @@ class Conversation:
                 )
         raise RuntimeError("No answer")
 
-    def _prompt(self, messages, turn, extra, exhausted):
+    def _prompt(self, messages, extra, exhausted):
         prompt = messages.copy()
-        if extra:
-            index = len(self.messages)
-            prompt[index] = {
-                "role": "user",
-                "content": extra + "\n현재 사용자 발화\n" + messages[index]["content"],
-            }
         prompt[0] = {
             "role": "system",
-            "content": messages[0]["content"] + f"\n{self._file_index}\n이번 턴 {turn}",
+            "content": messages[0]["content"] + f"\n{self._file_index}",
         }
+        # The turn number is in the user messages. In the system prompt it would change
+        # the start of the conversation and void the server's prefix cache at every turn.
+        users = [i for i, m in enumerate(messages) if m["role"] == "user"]
+        for turn, index in enumerate(users, 1):
+            content = f"턴 {turn}\n{messages[index]['content']}"
+            if extra and index == len(self.messages):
+                content = f"{extra}\n현재 사용자 발화\n{content}"
+            prompt[index] = {"role": "user", "content": content}
         if exhausted:
             prompt.append(
                 {

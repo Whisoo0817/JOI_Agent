@@ -117,7 +117,7 @@ class LoopTests(unittest.TestCase):
         )
         self.assertEqual(
             [m["content"] for m in prompts[3][0] if m["role"] == "user"],
-            ["찾아줘", "다시"],
+            ["턴 1\n찾아줘", "턴 2\n다시"],
         )
 
     def test_errors_across_batches_stop_at_three_consecutive(self):
@@ -160,8 +160,15 @@ class LoopTests(unittest.TestCase):
         self.assertEqual(second[1]["ref"], "obs3")
         self.assertEqual([r["turn"] for _, r in outputs(agent.messages)], [1, 2, 2])
         for (messages, _), turn in zip(prompts, [1, 1, 2, 2], strict=True):
-            self.assertTrue(messages[0]["content"].endswith(f"이번 턴 {turn}"))
-        self.assertNotIn("이번 턴 1", prompts[-1][0][0]["content"])
+            users = [m["content"] for m in messages if m["role"] == "user"]
+            self.assertEqual(users, ["턴 1\n목록", "턴 2\n몇 곳?"][:turn])
+        # Every prompt continues the one before, so the server can reuse its prefix cache.
+        for (before, _), (after, _) in zip(prompts, prompts[1:]):
+            self.assertEqual(after[: len(before)], before)
+        self.assertEqual(
+            [m["content"] for m in agent.messages if m["role"] == "user"],
+            ["목록", "몇 곳?"],
+        )
 
     def test_only_full_values_receive_refs_and_print_shape_is_preserved(self):
         agent, _ = scripted(
