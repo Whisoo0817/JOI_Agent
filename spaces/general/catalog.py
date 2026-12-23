@@ -1,4 +1,4 @@
-"""Agent-facing catalog. Only accepts static, already authorized workplace definitions."""
+"""Agent-facing catalog. Only accepts static, already authorized space definitions."""
 
 from collections import defaultdict
 
@@ -89,7 +89,5 @@ def compile_catalog(files):
         "details": details,
         "sensors": sensors,
         "scenarios": scene_rows,
-        "people": files.get("people", []),
-        "channels": [{"id": name, "name": name} for name in files.get("channels", [])],
         "relations": files.get("relations", []),
     }

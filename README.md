@@ -1,8 +1,17 @@
 # JOI Agent
 
-## Smart Office
+## General and Office
 
-This branch adds [the Office adapter](spaces/office) and [its tests](tests/test_office.py) to `main`. Both branches share the same [engine](joi_agent), building example and studio example. The Office demo runs against a fictional site. The model can explore the space, follow links to work rules and use JavaScript to query records or preview changes. No writes or confirmation steps are available.
+Both profiles use the [same engine](joi_agent) and [physical site](spaces/general/demo.json). The model explores a virtual file tree, follows document links and runs short JavaScript queries. Changes are local previews. This branch has no external writes or confirmation workflow.
+
+| Profile | Available information | Example behavior |
+|---|---|---|
+| [General](spaces/general) | Places, devices, sensors, manual routines and hub automation records | Asks which room to use when a request depends on a personal calendar. |
+| [Office](spaces/office) | The same physical site plus people, calendar events, tasks, attendance, leave and messaging records | Can match the first meeting on a user's calendar to the lights in its room. |
+
+### Try the fictional site
+
+Use Python 3.11 and a local OpenAI-compatible model with tool calling and the enable_thinking template option. The tests run offline.
 
 ```sh
 python3.11 -m venv .venv
@@ -11,43 +20,49 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests
 export JOI_URL=http://127.0.0.1:8002/v1
 export JOI_MODEL=your-model-id
-python -m spaces.office
+python -m spaces.general "What is the temperature in each room?"
+python -m spaces.office "What is the temperature in each room?"
 ```
 
-The last command starts an interactive chat. The Office profile uses thinking for the main model, a short recovery response at the generation limit, Seoul local time and one JS tool. No separate reviewer runs. The dialogue index highlights up to five recent turns. The model can retrieve earlier evidence from the session.
+Omit the question to start an interactive conversation. Each command creates a fresh private directory. The [Office demo](spaces/office/__init__.py) combines the physical site with [additional records](spaces/office/demo.json). Use `spaces.office.demo()` to load the complete example in Python.
 
-### Where to adapt Office
+### Where to customize a profile
 
-| Change | File |
+| Change | Location |
 |---|---|
-| Replace the sample ontology and records | [demo.json](spaces/office/demo.json) |
-| Compile spaces, devices and sensor relationships | [catalog.py](spaces/office/catalog.py) |
-| Define host reads and local previews | [api.py](spaces/office/api.py) and [adapter.py](spaces/office/adapter.py) |
-| Configure the model and conversation history | [session.py](spaces/office/session.py) and [dialogue.py](spaces/office/dialogue.py) |
-| Tune the domain | [rules](spaces/office/rules.md), [knowledge](spaces/office/project/knowledge), [experience](spaces/office/project/experience) and [document links](spaces/office/graph.json) |
+| Define room membership, lighting roles and representative sensors | [Shared catalog compiler](spaces/general/catalog.py) |
+| Add physical reads or preview behavior | [Hub functions](spaces/general/hub.py) and each profile's exports |
+| Share device rules, experience and JavaScript helpers | [Shared documents](spaces/general/shared) |
+| Change the General prompt, project files or links | [Rules](spaces/general/rules.md), [project](spaces/general/project), [graph](spaces/general/graph.json) |
+| Add workplace operations | [Office reads](spaces/office/api.py) and [adapter](spaces/office/adapter.py) |
+| Change the Office prompt, project files or links | [Rules](spaces/office/rules.md), [project](spaces/office/project), [graph](spaces/office/graph.json) |
+| Adjust conversation settings and draft history | [General session](spaces/general/session.py), [shared history](spaces/general/dialogue.py), [Office session](spaces/office/session.py) and [Office history](spaces/office/dialogue.py) |
+
+Each adapter mounts the shared directory and its own project directory under `project/`. Duplicate relative paths fail at startup. Each profile has a separate link manifest. When adding a shared document, connect it in both manifests if both profiles should recommend it.
 
 ### Use a private site
 
-The [shared entry point](joi_agent/session.py) loads the [Office profile](spaces/office/session.py) from this branch. Keep the site directory private and run a fresh process per authorization scope. The host supplies authorized data and a loader for any sections that need fresh readings.
+Run a **fresh process and empty private directory per user, profile and site**. Choose the profile in the trusted host. Supply authorized physical records to both profiles and add workplace records only for Office. The host owns permissions and must keep workplace information out of physical records. Keep conversation text, observations, and previous actions scoped to the same user, profile and site.
 
 ```python
 import os
 from pathlib import Path
 
 from joi_agent.session import build
-from spaces.office import prepare
+from spaces import general, office
 
 
-def start_office(root, files, data, load):
+def start(root, profile, files, data, load=None):
+    adapter = {"general": general, "office": office}[profile]
     site = Path(root).resolve()
-    prepare(site, files, data)
+    adapter.prepare(site, files, data)
     os.environ["JOI_SITE"] = str(site)
-    return build("office", load=load)
+    return build(profile, load=load)
 ```
 
-Use an empty directory for each new site. The worker reads the same prepared files as the host. Only the host chooses the site, enforces permissions and refreshes readings. Do not use demo records as a fallback. Run `python -m spaces.office` exclusively for the fictional demo.
+General prepares only physical collections and the current time. To refresh a snapshot, call the selected package's `write_snapshot(site, data)` with the complete authorized data. A profile marker prevents accidentally loading or refreshing another profile's directory. Rebuild old directories with `prepare` before use. Never switch `JOI_SITE` in a running session.
 
-The private Office web adapter, site definitions, model weights and chat logs are excluded.
+The private web adapter, site definitions, model weights and chat logs are excluded.
 
 ## Common engine
 
@@ -117,7 +132,7 @@ Run `python -m joi_agent --space greenhouse "Which bed grows basil?"`. The model
 | Space definitions and relationships | JSON and Markdown under `ontology/`, or set `ONTOLOGY` to a prepared directory |
 | Read functions and previews | Functions with docstrings in the adapter's `EXPORTS` tuple |
 | Domain instructions | `GUIDE` extends the default prompt. `Profile(system_prompt=...)` replaces the default instructions. The runtime still adds the file index, and the turn number to each user message |
-| Searchable rules, examples and JS helpers | Set `PROJECT` to a directory containing Markdown, JSON, JS or TypeScript files |
+| Searchable rules, examples and JS helpers | Set `PROJECT` to a directory or a tuple of directories containing Markdown, JSON, JS or TypeScript files |
 | Links from observations to documents | Set `Profile(links=...)` to the path of a [relationship manifest](joi_agent/related.py) |
 | Conversation memory | Pass a factory returning a new [Continuity](joi_agent/continuity.py) instance to `Profile(memory_factory=...)` |
 | Model and tool settings | Optional `profile()` returning a [Profile](joi_agent/session.py) with thinking, token limit, JS call budget, tool description, time zone and recovery handler |

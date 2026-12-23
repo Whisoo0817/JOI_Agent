@@ -1,39 +1,33 @@
-"""Prepare one authorized Office snapshot per process."""
+"""Compose a physical site with authorized workplace records."""
 
 import json
 from pathlib import Path
 
-from .catalog import compile_catalog
+from spaces import general
+from spaces.general import site
+from spaces.general.catalog import compile_catalog
 
 HERE = Path(__file__).parent
 
 
 def write_snapshot(root, data):
-    root = Path(root)
-    pending = root / "snapshot.tmp"
-    pending.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False))
-    pending.replace(root / "snapshot.json")
+    site.write_snapshot(root, data, "office")
 
 
 def prepare(root, files, data):
-    root = Path(root)
-    for name, collections in (("raw", files), ("catalog", compile_catalog(files))):
-        folder = root / name
-        folder.mkdir(mode=0o700)
-        for key, rows in collections.items():
-            if not key.isidentifier() or not isinstance(rows, list):
-                raise ValueError("Expected a named collection")
-            lines = [
-                json.dumps(
-                    r, ensure_ascii=False, separators=(",", ":"), allow_nan=False
-                )
-                for r in rows
-            ]
-            (folder / (key + ".json")).write_text("[\n" + ",\n".join(lines) + "\n]\n")
-    # Keep the model-facing paths stable across documentation changes.
-    for source, target in (
-        ("catalog-GUIDE.md", "GUIDE.md"),
-        ("catalog-conventions.md", "README.md"),
-    ):
-        (root / "catalog" / target).write_bytes((HERE / source).read_bytes())
+    catalog = compile_catalog(files)
+    catalog["people"] = files.get("people", [])
+    catalog["channels"] = [
+        {"id": name, "name": name} for name in files.get("channels", [])
+    ]
+    site.mount(root, files, catalog, HERE, "office")
     write_snapshot(root, data)
+
+
+def demo():
+    base = general.demo()
+    extra = json.loads((HERE / "demo.json").read_text())
+    base["files"].update(extra["files"])
+    base["data"]["context"].update(extra["data"].pop("context"))
+    base["data"].update(extra["data"])
+    return base

@@ -15,7 +15,9 @@ class Environment:
             raise ValueError("Empty ontology")
         self.has_project = hasattr(plugin, "PROJECT")
         if self.has_project:
-            self._mount(plugin.PROJECT, "project", {".md", ".js", ".ts", ".json"})
+            roots = plugin.PROJECT
+            for directory in roots if isinstance(roots, tuple) else (roots,):
+                self._mount(directory, "project", {".md", ".js", ".ts", ".json"})
         for func in plugin.EXPORTS:
             name = func.__name__
             doc = inspect.getdoc(func)
@@ -34,7 +36,10 @@ class Environment:
                 and path.is_file()
                 and path.resolve().is_relative_to(root)
             ):
-                self.files[f"{prefix}/{path.relative_to(root).as_posix()}"] = path
+                key = f"{prefix}/{path.relative_to(root).as_posix()}"
+                if key in self.files:
+                    raise ValueError(f"Duplicate mounted file: {key}")
+                self.files[key] = path
 
     def ls(self, prefix=""):
         return [p for p in self.files if p.startswith(prefix.strip("/"))]

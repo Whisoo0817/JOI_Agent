@@ -1,11 +1,13 @@
 from pathlib import Path
 
+from spaces.general import SHARED
+
 from . import api as workplace
 from .api import missing_section
 from .session import profile
 
 ONTOLOGY = workplace.ROOT / "catalog"
-PROJECT = Path(__file__).parent / "project"
+PROJECT = (SHARED, Path(__file__).parent / "project")
 GUIDE = (ONTOLOGY / "GUIDE.md").read_text()
 __all__ = ["EXPORTS", "GUIDE", "ONTOLOGY", "PROJECT", "missing_section", "profile"]
 
@@ -34,28 +36,9 @@ def preview(kind, targets, changes):
             raise ValueError("휴가 종류 kind와 type이 서로 다릅니다.")
         changes["kind"] = alias
     draft = workplace.preview(kind, targets, changes)
-    draft["saved"] = False
     if kind in ("event", "task", "leave") and not targets:
         draft["operation"] = "create"
-    if kind != "device":
-        return draft
-    states = {r["id"]: r for r in workplace.states()}
-    unchanged, pending, observations = [], [], {}
-    for key in draft["targets"]:
-        row = states.get(key, {})
-        actual = {prop: row.get(prop) for prop in changes}
-        age = row.get("age_s")
-        observations[key] = dict(actual, age_s=age)
-        # Only simultaneous, complete observations can suppress a mock write.
-        matches = age == 0 and all(
-            value is not None
-            and actual[prop] is not None
-            and isinstance(actual[prop], bool) == isinstance(value, bool)
-            and actual[prop] == value
-            for prop, value in changes.items()
-        )
-        (unchanged if matches else pending).append(key)
-    return dict(draft, targets=pending, unchanged=unchanged, observed=observations)
+    return draft
 
 
 preview.__doc__ = (

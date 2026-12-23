@@ -1,4 +1,3 @@
-import json
 import os
 import subprocess
 import sys
@@ -7,14 +6,14 @@ import unittest
 from pathlib import Path
 
 from joi_agent.continuity import lookup
-from spaces.office import HERE, prepare
+from spaces.office import demo, prepare
 from spaces.office.dialogue import OfficeHistory
 
 
 class DirectTests(unittest.TestCase):
     def test_public_entry_matches_the_demo_and_keeps_host_instructions_local(self):
         with tempfile.TemporaryDirectory() as folder:
-            prepare(folder, **json.loads((HERE / "demo.json").read_text()))
+            prepare(folder, **demo())
             script = """
 from joi_agent.session import build
 from spaces.office import HERE
@@ -124,7 +123,7 @@ assert 'Test site' not in build('building').messages[0]['content']
         self.assertIn("그냥 안 할래", history.view())
 
     def test_no_judge_and_no_cross_session_leak(self):
-        pack = json.loads((HERE / "demo.json").read_text())
+        pack = demo()
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             prepare(root, **pack)
@@ -171,7 +170,7 @@ assert any("messages.md" in l["path"] and "preview" in l["guidance"] for l in li
             )
 
     def test_loading_authorized_data_on_demand(self):
-        pack = json.loads((HERE / "demo.json").read_text())
+        pack = demo()
         del pack["data"]["tasks"]
         pack["data"]["on_demand"] = ["tasks"]
         with tempfile.TemporaryDirectory() as folder:

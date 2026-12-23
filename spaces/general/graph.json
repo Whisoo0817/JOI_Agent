@@ -1,0 +1,69 @@
+{
+  "catalog": "ontology/devices.json",
+  "identifiers": [
+    "id",
+    "name"
+  ],
+  "documents": {
+    "project/knowledge/presence.md": {
+      "sources": [
+        "ontology/sensors.json",
+        "api/states.md",
+        "project/src/assets.js"
+      ],
+      "kinds": [
+        "presence_sensor",
+        "motion_sensor"
+      ]
+    },
+    "project/experience/coverage.md": {
+      "sources": [
+        "ontology/devices.json",
+        "project/src/assets.js",
+        "ontology/places.json"
+      ]
+    },
+    "project/knowledge/lighting.md": {
+      "sources": [
+        "ontology/devices.json"
+      ],
+      "kinds": [
+        "light",
+        "light_strip",
+        "indicator"
+      ]
+    },
+    "project/knowledge/control.md": {
+      "sources": [
+        "ontology/devices.json",
+        "api/states.md"
+      ],
+      "kinds": [
+        "light",
+        "light_strip",
+        "indicator",
+        "ac",
+        "air_conditioner",
+        "air_purifier",
+        "fan"
+      ]
+    },
+    "project/experience/scene.md": {
+      "sources": [
+        "ontology/scenarios.json",
+        "ontology/places.json",
+        "project/examples/hub.js"
+      ]
+    }
+  },
+  "connections": [
+    [
+      "project/knowledge/lighting.md",
+      "project/knowledge/control.md"
+    ],
+    [
+      "project/knowledge/lighting.md",
+      "project/experience/coverage.md"
+    ]
+  ]
+}
